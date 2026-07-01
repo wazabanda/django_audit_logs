@@ -1,0 +1,25 @@
+{% extends "demo/base.html" %}
+{% block content %}
+  <h1>Books</h1>
+  <p><a href="{% url 'demo:book-create' %}">+ New book</a> (needs at least one <a href="/admin/demo/author/add/">Author</a> to exist first)</p>
+  <table>
+    <tr><th>Title</th><th>Author</th><th>Genre</th><th>Price</th><th>Published</th><th>Available</th><th></th></tr>
+    {% for book in object_list %}
+    <tr>
+      <td>{{ book.title }}</td>
+      <td>{{ book.author }}</td>
+      <td>{{ book.get_genre_display }}</td>
+      <td>{{ book.price }}</td>
+      <td>{{ book.published_date|default:"—" }}</td>
+      <td>{{ book.is_available|yesno:"Yes,No" }}</td>
+      <td>
+        <a href="{% url 'demo:book-update' book.pk %}">Edit</a>
+        <a href="{% url 'demo:book-delete' book.pk %}">Delete</a>
+        <a href="{% url 'demo:book-history' book.pk %}">History</a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7">No books yet.</td></tr>
+    {% endfor %}
+  </table>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "demo/base.html" %}
+{% block content %}
+  <h1>Articles</h1>
+  <p><a href="{% url 'demo:article-create' %}">+ New article</a></p>
+
+  <form method="post" action="{% url 'demo:article-bulk-create' %}" class="bulk-bar">
+    {% csrf_token %}
+    <button type="submit" name="count" value="3">Bulk-create 3 (audited)</button>
+    <span>&mdash; <code>djangondor.bulk.bulk_create(Article, objs)</code>, in place of <code>Article.objects.bulk_create(objs)</code> &mdash; writes an AuditLog row per object</span>
+  </form>
+
+  <form method="post" action="{% url 'demo:article-bulk-create-plain' %}" class="bulk-bar">
+    {% csrf_token %}
+    <button type="submit" name="count" value="3">Bulk-create 3 (plain, for comparison)</button>
+    <span>&mdash; standard <code>Article.objects.bulk_create(objs)</code> &mdash; no AuditLog rows</span>
+  </form>
+
+  <form method="post" action="{% url 'demo:article-bulk-update' %}">
+    {% csrf_token %}
+    <table>
+      <tr><th></th><th>Title</th><th>Status</th><th></th></tr>
+      {% for article in object_list %}
+      <tr>
+        <td><input type="checkbox" name="selected" value="{{ article.pk }}"></td>
+        <td>{{ article.title }}</td>
+        <td>{{ article.get_status_display }}</td>
+        <td>
+          <a href="{% url 'demo:article-update' article.pk %}">Edit</a>
+          <a href="{% url 'demo:article-delete' article.pk %}">Delete</a>
+          <a href="{% url 'demo:article-history' article.pk %}">History</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4">No articles yet.</td></tr>
+      {% endfor %}
+    </table>
+    <div class="bulk-bar">
+      <label style="display:inline">Set status of selected to</label>
+      <select name="bulk_status">
+        {% for value, label in status_choices %}
+          <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Apply bulk update</button>
+      <span>&mdash; via <code>djangondor.bulk.bulk_update</code>, bypasses <code>save()</code></span>
+    </div>
+  </form>
+{% endblock %}

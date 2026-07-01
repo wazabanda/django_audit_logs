@@ -1,0 +1,24 @@
+{% extends "demo/base.html" %}
+{% block content %}
+  <h1>History: {{ object }}</h1>
+  <p><a href="{% url 'demo:book-list' %}">&larr; Back to books</a></p>
+  <table>
+    <tr><th>When</th><th>Who</th><th>Action</th><th>Changes</th></tr>
+    {% for log in logs %}
+    <tr>
+      <td>{{ log.created_at }}</td>
+      <td>{{ log.user|default:"—" }}</td>
+      <td>{{ log.get_action_display }}</td>
+      <td>
+        {% for field, diff in log.changes.items %}
+          <div><strong>{{ field }}</strong>: {{ diff.old|default_if_none:"—" }} &rarr; {{ diff.new|default_if_none:"—" }}</div>
+        {% empty %}
+          —
+        {% endfor %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">No history yet.</td></tr>
+    {% endfor %}
+  </table>
+{% endblock %}
