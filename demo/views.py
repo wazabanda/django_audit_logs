@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.contenttypes.models import ContentType
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -124,3 +124,8 @@ class BookHistoryView(LoginRequiredMixin, DetailView):
             object_id=self.object.pk,
         )
         return context
+
+
+@login_required
+def api_demo(request):
+    return render(request, "demo/api_demo.html")

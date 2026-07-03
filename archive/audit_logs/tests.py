@@ -3,15 +3,16 @@ from django.test import TestCase
 
 from demo.models import Article
 
-from .middleware import _current_user
+from .middleware import run_as
 from .models import Action, AuditLog
 
 
 class AuditLogMixinTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("alice", password="pw")
-        self.token = _current_user.set(self.user)
-        self.addCleanup(_current_user.reset, self.token)
+        self._run_as = run_as(self.user)
+        self._run_as.__enter__()
+        self.addCleanup(self._run_as.__exit__, None, None, None)
 
     def test_create_logs_all_fields_with_no_old_value(self):
         article = Article.objects.create(title="Hello", body="World")

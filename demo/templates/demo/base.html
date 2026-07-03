@@ -20,6 +20,7 @@
   <nav>
     <a href="{% url 'demo:article-list' %}">Articles</a>
     | <a href="{% url 'demo:book-list' %}">Books</a>
+    | <a href="{% url 'demo:api-demo' %}">API (DRF)</a>
     {% if user.is_authenticated %}
       | {{ user }} | <form style="display:inline" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
     {% else %}

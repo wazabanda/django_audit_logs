@@ -1,0 +1,97 @@
+{% extends "demo/base.html" %}
+{% block content %}
+  <h1>DRF API demo</h1>
+  <p>
+    Exercises <code>djangondor.middleware.CurrentUserMiddleware</code> against DRF's
+    <code>TokenAuthentication</code>, which authenticates <em>inside</em> the view
+    (<code>dispatch()</code>), after the middleware has already run — the exact case
+    that broke before it read <code>request.user</code> lazily. Every call below sends
+    <code>credentials: "omit"</code>, so no session cookie is sent — only the
+    <code>Authorization: Token ...</code> header proves who you are.
+  </p>
+
+  <h2>1. Get an API token</h2>
+  <form id="token-form">
+    <input type="text" id="username" placeholder="username" value="admin">
+    <input type="password" id="password" placeholder="password">
+    <button type="submit">Get token</button>
+  </form>
+  <pre id="token-out"></pre>
+
+  <h2>2. Create an article via the API</h2>
+  <form id="create-form">
+    <input type="text" id="create-title" placeholder="title" value="Created via DRF">
+    <input type="text" id="create-body" placeholder="body" value="hello from the API">
+    <button type="submit">POST /api/articles/</button>
+  </form>
+  <pre id="create-out"></pre>
+
+  <h2>3. Update that article via the API</h2>
+  <form id="update-form">
+    <input type="text" id="update-id" placeholder="article id (filled in after step 2)">
+    <select id="update-status">
+      <option value="draft">Draft</option>
+      <option value="published">Published</option>
+    </select>
+    <button type="submit">PATCH /api/articles/&lt;id&gt;/</button>
+  </form>
+  <pre id="update-out"></pre>
+
+  <p id="history-link"></p>
+
+  <script>
+    let token = "";
+
+    document.getElementById("token-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/token/", {
+        method: "POST",
+        credentials: "omit",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          username: document.getElementById("username").value,
+          password: document.getElementById("password").value,
+        }),
+      });
+      const data = await res.json();
+      token = data.token || "";
+      document.getElementById("token-out").textContent = JSON.stringify(data, null, 2);
+    });
+
+    document.getElementById("create-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/articles/", {
+        method: "POST",
+        credentials: "omit",
+        headers: {"Content-Type": "application/json", "Authorization": "Token " + token},
+        body: JSON.stringify({
+          title: document.getElementById("create-title").value,
+          body: document.getElementById("create-body").value,
+          status: "draft",
+        }),
+      });
+      const data = await res.json();
+      document.getElementById("create-out").textContent = JSON.stringify(data, null, 2);
+      if (data.id) {
+        document.getElementById("update-id").value = data.id;
+        document.getElementById("history-link").innerHTML =
+          '<a href="/' + data.id + '/history/">View this article\'s audit history</a>';
+      }
+    });
+
+    document.getElementById("update-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("update-id").value;
+      const res = await fetch("/api/articles/" + id + "/", {
+        method: "PATCH",
+        credentials: "omit",
+        headers: {"Content-Type": "application/json", "Authorization": "Token " + token},
+        body: JSON.stringify({status: document.getElementById("update-status").value}),
+      });
+      const data = await res.json();
+      document.getElementById("update-out").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("history-link").innerHTML =
+        '<a href="/' + id + '/history/">View this article\'s audit history</a>';
+    });
+  </script>
+{% endblock %}

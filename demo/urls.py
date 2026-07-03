@@ -18,4 +18,5 @@ urlpatterns = [
     path("books/<uuid:pk>/edit/", views.BookUpdateView.as_view(), name="book-update"),
     path("books/<uuid:pk>/delete/", views.BookDeleteView.as_view(), name="book-delete"),
     path("books/<uuid:pk>/history/", views.BookHistoryView.as_view(), name="book-history"),
+    path("api-demo/", views.api_demo, name="api-demo"),
 ]
