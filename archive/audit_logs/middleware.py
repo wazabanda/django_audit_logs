@@ -30,6 +30,31 @@ class CurrentUserMiddleware:
             _current_request.reset(token)
 
 
+def get_current_request():
+    """Returns the in-flight request, or `None` if there isn't one. Useful for a
+    custom `AUDIT_LOG_MODEL` field that needs per-request context (e.g. client IP)
+    via a field `default=` callable."""
+    return _current_request.get()
+
+
+def get_current_view_source():
+    """Human-readable label for the view/viewset handling the in-flight request —
+    e.g. "ArticleViewSet.partial_update" for a DRF viewset action, "ArticleCreateView"
+    for a plain CBV, or a bare function name for an FBV. `None` outside a request or
+    before URL resolution. Reads `request.resolver_match` (already populated by
+    Django/DRF), no per-view instrumentation needed."""
+    request = get_current_request()
+    match = getattr(request, "resolver_match", None)
+    if match is None:
+        return None
+    view = match.func
+    cls = getattr(view, "cls", None) or getattr(view, "view_class", None)
+    if cls is None:
+        return view.__name__
+    action = getattr(view, "actions", {}).get(getattr(request, "method", "").lower())
+    return f"{cls.__name__}.{action}" if action else cls.__name__
+
+
 def get_current_user():
     user = getattr(_current_request.get(), "user", None)
     return user if getattr(user, "is_authenticated", False) else None

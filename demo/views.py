@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from djangondor import bulk
-from djangondor.models import AuditLog
+from djangondor.models import get_audit_log_model
 
 from .forms import ArticleForm, BookForm
 from .models import Article, Book
@@ -85,7 +85,7 @@ class ArticleHistoryView(LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["logs"] = AuditLog.objects.filter(
+        context["logs"] = get_audit_log_model().objects.filter(
             content_type=ContentType.objects.get_for_model(Article),
             object_id=self.object.pk,
         )
@@ -119,7 +119,7 @@ class BookHistoryView(LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["logs"] = AuditLog.objects.filter(
+        context["logs"] = get_audit_log_model().objects.filter(
             content_type=ContentType.objects.get_for_model(Book),
             object_id=self.object.pk,
         )

@@ -1,6 +1,10 @@
+import uuid
+
+from django.apps import apps as django_apps
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ImproperlyConfigured
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 
@@ -13,7 +17,23 @@ class Action(models.TextChoices):
     DELETE = "delete", "Delete"
 
 
-class AuditLog(models.Model):
+class AbstractAuditLog(models.Model):
+    """Base fields for an audit log entry. Subclass this directly (instead of the
+    default `AuditLog`) for custom fields/behavior, then point
+    `settings.AUDIT_LOG_MODEL` at it (`"app_label.ModelName"`, same convention as
+    `AUTH_USER_MODEL`)::
+
+        # myapp/models.py
+        from audit_logs.models import AbstractAuditLog
+
+        class CustomAuditLog(AbstractAuditLog):
+            reason = models.TextField(blank=True)
+
+        # settings.py
+        AUDIT_LOG_MODEL = "myapp.CustomAuditLog"
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.CharField(max_length=255)
     content_object = GenericForeignKey("content_type", "object_id")
@@ -26,11 +46,34 @@ class AuditLog(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        abstract = True
         ordering = ["-timestamp"]
         indexes = [models.Index(fields=["content_type", "object_id"])]
 
     def __str__(self):
         return f"{self.get_action_display()} {self.content_type} #{self.object_id} @ {self.timestamp}"
+
+
+class AuditLog(AbstractAuditLog):
+    """Default `AUDIT_LOG_MODEL`. Swap it out via `settings.AUDIT_LOG_MODEL` and a
+    subclass of `AbstractAuditLog` — see that class's docstring."""
+
+    class Meta(AbstractAuditLog.Meta):
+        swappable = "AUDIT_LOG_MODEL"
+
+
+def get_audit_log_model():
+    """Return the `AUDIT_LOG_MODEL` — `audit_logs.AuditLog` unless overridden in
+    settings, same convention as `django.contrib.auth.get_user_model()`."""
+    model_label = getattr(settings, "AUDIT_LOG_MODEL", "audit_logs.AuditLog")
+    try:
+        return django_apps.get_model(model_label, require_ready=False)
+    except ValueError:
+        raise ImproperlyConfigured("AUDIT_LOG_MODEL must be of the form 'app_label.ModelName'")
+    except LookupError:
+        raise ImproperlyConfigured(
+            f"AUDIT_LOG_MODEL refers to model '{model_label}' that has not been installed"
+        )
 
 
 def _model_tracked_fields(model):
@@ -79,7 +122,7 @@ class AuditLogMixin(models.Model):
                 if old.get(f) != v
             }
         if changes:
-            AuditLog.objects.create(
+            get_audit_log_model().objects.create(
                 content_type=ContentType.objects.get_for_model(self),
                 object_id=self.pk,
                 action=Action.CREATE if is_new else Action.UPDATE,
@@ -88,7 +131,7 @@ class AuditLogMixin(models.Model):
             )
 
     def delete(self, *args, **kwargs):
-        AuditLog.objects.create(
+        get_audit_log_model().objects.create(
             content_type=ContentType.objects.get_for_model(self),
             object_id=self.pk,
             action=Action.DELETE,

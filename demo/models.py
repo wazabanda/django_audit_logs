@@ -1,7 +1,43 @@
 from django.db import models
 from django.urls import reverse
 
-from djangondor.models import AuditableBaseTimestampModel, AuditableUUIDBaseTimestampModel,BaseTimestampModel
+from djangondor.middleware import get_current_request, get_current_view_source
+from djangondor.models import (
+    AbstractAuditLog,
+    AuditableBaseTimestampModel,
+    AuditableUUIDBaseTimestampModel,
+    BaseTimestampModel,
+)
+
+
+def _current_client_ip():
+    request = get_current_request()
+    return getattr(request, "META", {}).get("REMOTE_ADDR") if request else None
+
+
+def _current_view_source():
+    # CharField (not null=True) can't store the None get_current_view_source()
+    # returns outside a request / before URL resolution
+    return get_current_view_source() or ""
+
+
+class CustomAuditLog(AbstractAuditLog):
+    """Demo's own `AUDIT_LOG_MODEL` (see settings.py `AUDIT_LOG_MODEL`) — proves
+    `AbstractAuditLog` can be subclassed for custom fields instead of using
+    djangondor's default `AuditLog` table. `AuditLogMixin` only ever sets
+    content_type/object_id/action/changes/user, so extra fields like `client_ip` and
+    `source` fill themselves in via a `default=` callable reading request-scoped
+    context, same pattern `get_current_user()` uses internally.
+
+    `source` records which view/viewset made the change (e.g.
+    "ArticleViewSet.partial_update") — the "at what point was this changed" context,
+    distinct from "who changed it"."""
+
+    client_ip = models.GenericIPAddressField(null=True, blank=True, default=_current_client_ip)
+    source = models.CharField(max_length=200, blank=True, default=_current_view_source)
+
+    def __str__(self):
+        return f"{super().__str__()} from {self.client_ip or 'unknown'}"
 
 
 class Article(AuditableBaseTimestampModel):

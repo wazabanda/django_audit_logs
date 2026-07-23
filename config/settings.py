@@ -43,6 +43,10 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
 ]
 
+# Demo overrides the default djangondor.AuditLog with its own model (demo.CustomAuditLog)
+# to prove AbstractAuditLog can be subclassed for custom fields — see demo/models.py.
+AUDIT_LOG_MODEL = 'demo.CustomAuditLog'
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.TokenAuthentication',

@@ -1,7 +1,7 @@
 from django.contrib.contenttypes.models import ContentType
 
 from .middleware import get_current_user
-from .models import Action, AuditLog, _model_tracked_fields
+from .models import Action, _model_tracked_fields, get_audit_log_model
 
 
 def bulk_create(model, objs, batch_size=None, ignore_conflicts=False):
@@ -26,6 +26,7 @@ def bulk_create(model, objs, batch_size=None, ignore_conflicts=False):
     fields = _model_tracked_fields(model)
     content_type = ContentType.objects.get_for_model(model)
     user = get_current_user()
+    AuditLog = get_audit_log_model()
     AuditLog.objects.bulk_create(
         [
             AuditLog(
@@ -75,6 +76,7 @@ def bulk_update(objs, fields, batch_size=None):
     model.objects.bulk_update(objs, fields, batch_size=batch_size)
     content_type = ContentType.objects.get_for_model(model)
     user = get_current_user()
+    AuditLog = get_audit_log_model()
     logs = []
     for obj in objs:
         old = old_by_pk.get(str(obj.pk), {})
@@ -94,3 +96,48 @@ def bulk_update(objs, fields, batch_size=None):
                 )
             )
     AuditLog.objects.bulk_create(logs)
+
+
+def update(queryset, **kwargs):
+    """Audited equivalent of `QuerySet.update(**kwargs)`. `.update()` writes with a
+    single SQL statement and never calls `save()`, so `AuditLogMixin` can't see it on
+    its own — this snapshots the matched rows, runs the update, and writes one
+    `AuditLog` "update" entry per row that actually changed.
+
+    Returns whatever `QuerySet.update()` returns (the number of rows matched).
+
+    Usage — in place of::
+
+        Article.objects.filter(status="draft").update(status="published")
+
+    use::
+
+        from audit_logs import bulk
+        bulk.update(Article.objects.filter(status="draft"), status="published")
+    """
+    model = queryset.model
+    tracked = [f for f in kwargs if f in _model_tracked_fields(model)]
+    before = {str(row["pk"]): row for row in queryset.values("pk", *tracked)}
+    count = queryset.update(**kwargs)
+    content_type = ContentType.objects.get_for_model(model)
+    user = get_current_user()
+    AuditLog = get_audit_log_model()
+    logs = []
+    for pk, old in before.items():
+        changes = {
+            field: {"old": old.get(field), "new": kwargs[field]}
+            for field in tracked
+            if old.get(field) != kwargs[field]
+        }
+        if changes:
+            logs.append(
+                AuditLog(
+                    content_type=content_type,
+                    object_id=pk,
+                    action=Action.UPDATE,
+                    changes=changes,
+                    user=user,
+                )
+            )
+    AuditLog.objects.bulk_create(logs)
+    return count
