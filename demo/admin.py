@@ -11,6 +11,6 @@ admin.site.register(TestModel)
 
 @admin.register(CustomAuditLog)
 class CustomAuditLogAdmin(admin.ModelAdmin):
-    list_display = ("action", "content_type", "object_id", "user", "source", "client_ip", "created_at")
+    list_display = ("action", "content_type", "object_id", "user", "source", "client_ip", "timestamp")
     list_filter = ("action", "content_type")
     readonly_fields = [f.name for f in CustomAuditLog._meta.fields]

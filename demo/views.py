@@ -7,8 +7,8 @@ from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from djangondor import bulk
-from djangondor.models import get_audit_log_model
+from audit_logs import bulk
+from audit_logs.models import get_audit_log_model
 
 from .forms import ArticleForm, BookForm
 from .models import Article, Book
@@ -29,7 +29,7 @@ def bulk_create_articles(request):
     count = int(request.POST.get("count", 3))
     objs = [Article(title=f"Bulk article {i + 1}") for i in range(count)]
     bulk.bulk_create(Article, objs)
-    messages.success(request, f"Bulk-created {count} articles (via djangondor.bulk.bulk_create).")
+    messages.success(request, f"Bulk-created {count} articles (via audit_logs.bulk.bulk_create).")
     return redirect("demo:article-list")
 
 
@@ -56,7 +56,7 @@ def bulk_update_articles(request):
     if pks and status:
         objs = [Article(pk=pk, status=status) for pk in pks]
         bulk.bulk_update(objs, ["status"])
-        messages.success(request, f"Bulk-updated {len(objs)} articles (via djangondor.bulk.bulk_update).")
+        messages.success(request, f"Bulk-updated {len(objs)} articles (via audit_logs.bulk.bulk_update).")
     else:
         messages.warning(request, "Select at least one article and a status first.")
     return redirect("demo:article-list")

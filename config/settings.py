@@ -37,13 +37,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'djangondor',
+    'audit_logs',
     'demo',
     'rest_framework',
     'rest_framework.authtoken',
 ]
 
-# Demo overrides the default djangondor.AuditLog with its own model (demo.CustomAuditLog)
+# Demo overrides the default audit_logs.AuditLog with its own model (demo.CustomAuditLog)
 # to prove AbstractAuditLog can be subclassed for custom fields — see demo/models.py.
 AUDIT_LOG_MODEL = 'demo.CustomAuditLog'
 
@@ -63,7 +63,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'djangondor.middleware.CurrentUserMiddleware',
+    'audit_logs.middleware.CurrentUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

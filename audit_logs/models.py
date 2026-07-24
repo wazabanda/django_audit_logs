@@ -139,3 +139,38 @@ class AuditLogMixin(models.Model):
             user=get_current_user(),
         )
         super().delete(*args, **kwargs)
+
+
+class BaseTimestampModel(models.Model):
+    """Inherit this model to add timestamps to your models"""
+
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True, editable=False)
+
+    class Meta:
+        abstract = True
+        ordering = ("updated_at",)
+
+
+class UUIDBaseTimestampModel(BaseTimestampModel):
+    """Inherit this model to have a uuid pk and timestamps"""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    class Meta:
+        abstract = True
+
+
+class AuditableBaseTimestampModel(AuditLogMixin, BaseTimestampModel):
+    """`BaseTimestampModel` with automatic audit logging of every save/delete"""
+
+    class Meta:
+        abstract = True
+        ordering = ("updated_at",)
+
+
+class AuditableUUIDBaseTimestampModel(AuditLogMixin, UUIDBaseTimestampModel):
+    """`UUIDBaseTimestampModel` with automatic audit logging of every save/delete"""
+
+    class Meta:
+        abstract = True

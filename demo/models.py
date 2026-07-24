@@ -1,8 +1,8 @@
 from django.db import models
 from django.urls import reverse
 
-from djangondor.middleware import get_current_request, get_current_view_source
-from djangondor.models import (
+from audit_logs.middleware import get_current_request, get_current_view_source
+from audit_logs.models import (
     AbstractAuditLog,
     AuditableBaseTimestampModel,
     AuditableUUIDBaseTimestampModel,
